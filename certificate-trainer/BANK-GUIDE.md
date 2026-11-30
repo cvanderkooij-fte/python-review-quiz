@@ -2,8 +2,21 @@
 
 The Certificate Trainer is one practice page that holds several question banks, one per
 certificate (for example PRINCE2 Foundation or Lean Six Sigma Yellow Belt). Colleagues pick a
-certificate at the top of the Practice screen. Each person's progress is saved per certificate
-in their own claude.ai account; nobody else can see it, including the page's owner.
+certificate at the top of the Practice screen. Each person's progress is saved per certificate,
+in their own claude.ai account or (on the public link) in their own browser; nobody else can
+see it, including the page's owner.
+
+A Dutch version of this guide is in `BANK-GUIDE.nl.md`.
+
+There are two ways to open the trainer:
+
+- **claude.ai page** (for colleagues with a company Claude account): progress is saved in their
+  Claude account and follows them across devices. The page must be shared with them from its
+  Share menu at "can use" level.
+- **Public link** (no account needed):
+  https://cvanderkooij-fte.github.io/python-review-quiz/certificate-trainer/
+  Progress is saved in that browser on that device only. Use Export and Import on the Progress
+  tab to make a backup or move to another device. Clearing browser data deletes the progress.
 
 This guide explains how to create a new bank, check it and add it to the page.
 
@@ -74,8 +87,15 @@ certificates listed:
 <script src="banks/[bank-id].js"></script>
 ```
 
-Then ask Claude to republish the Certificate Trainer with the new bank file. The page keeps
-the same link, and colleagues see the new certificate the next time they open or reload it.
+Then update both versions:
+
+- **Public link:** commit and push the bank file and `index.html` to GitHub. GitHub Pages
+  rebuilds the site within a few minutes. Note that everything in the repository, including
+  every bank, is publicly readable.
+- **claude.ai page:** ask Claude to republish the Certificate Trainer with the new bank file.
+
+Both keep the same link, and colleagues see the new certificate the next time they open or
+reload the page.
 
 ## Bank format reference
 
