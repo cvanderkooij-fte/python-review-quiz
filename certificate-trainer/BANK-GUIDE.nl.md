@@ -19,8 +19,15 @@ Je kunt de trainer op twee manieren openen:
   het tabblad Progress maak je een back-up of zet je de voortgang over naar een ander apparaat.
   Wie de browsergegevens wist, verliest de voortgang.
 
+Iedereen kan ook zelf een bankbestand in de eigen browser laden, zonder de pagina te
+veranderen: klik op het tabblad Practice op **Add question bank…** en kies het bestand. Het
+verschijnt in de lijst Certificate met "(own bank)" erachter en wordt alleen in die browser
+bewaard. Collega's die niet technisch zijn, maken zo'n bestand met de Claude-skill
+**oefenvragen maken** (in `skills/oefenvragen-maken`), die hen er stap voor stap doorheen
+leidt.
+
 De trainer zelf is Engelstalig. Deze handleiding legt uit hoe je een nieuwe vragenbank maakt,
-controleert en aan de pagina toevoegt.
+controleert en voor iedereen aan de pagina toevoegt.
 
 ## Voordat je begint: regels voor de inhoud
 
@@ -102,6 +109,10 @@ Werk daarna beide versies bij:
   vragenbank, is voor iedereen leesbaar.
 - **claude.ai-pagina:** vraag Claude om de Certificate Trainer opnieuw te publiceren met het
   nieuwe bankbestand.
+- **Skill:** zet het nieuwe bank-id in `BUILT_IN` in
+  `skills/oefenvragen-maken/scripts/maak_bank.py` en in de lijst met bestaande certificaten in
+  de `SKILL.md` ervan, en upload de skill opnieuw. Anders kan een collega een bank maken met
+  een id dat de app al gebruikt, en dan weigert de app dat bestand.
 
 Beide houden dezelfde link, en collega's zien het nieuwe certificaat zodra ze de pagina openen
 of vernieuwen.

@@ -130,6 +130,7 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 .btn.small { padding: 6px 12px; font-size: 14px; }
 .btn.danger { color: var(--bad-ink); }
 .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.bank-tools { margin-top: 10px; gap: 8px; }
 
 /* Setup */
 label.field { display: block; font-weight: 600; font-size: 14px; margin: 18px 0 6px; }
@@ -302,7 +303,70 @@ function prepareBank(b) {
   const types = (Array.isArray(b.types) ? b.types : []).filter(t => t && t.id && t.id !== 'all' && questions.some(q => q.type === t.id));
   return { ...b, title: b.title || b.id, groups: groups.filter(g => topics.some(t => t.group === g.id)), topics, questions, types };
 }
-const BANKS = (window.TRAINER_BANKS || []).map(prepareBank).filter(Boolean);
+const BUILTIN_BANKS = (window.TRAINER_BANKS || []).map(prepareBank).filter(Boolean);
+const BUILTIN_IDS = new Set(BUILTIN_BANKS.map(b => b.id));
+
+// ---------- Own question banks ----------
+// Anyone can add a bank file (made with the "oefenvragen maken" skill, or by hand) through
+// "Add question bank" without changing the page. Own banks are kept in this browser only.
+// The file is parsed as data, never run as code. A built-in bank wins when the ids clash,
+// so a bank that is later added to the page simply takes over (progress is kept by id).
+const CUSTOM_KEY = 'certTrainer.customBanks';
+function storedCustomBanks() {
+  const raw = loadJSON(CUSTOM_KEY);
+  return Array.isArray(raw) ? raw.filter(b => b && typeof b === 'object') : [];
+}
+function customBanks(rawList) {
+  return rawList.filter(b => !BUILTIN_IDS.has(b.id)).map(prepareBank)
+    .filter(b => b && b.questions.length).map(b => ({ ...b, custom: true }));
+}
+let BANKS = [...BUILTIN_BANKS, ...customBanks(storedCustomBanks())];
+
+// Accepts a bank file as the skill and BANK-GUIDE.md produce it
+// (window.TRAINER_BANKS = (window.TRAINER_BANKS || []).concat([ ... ]);) or as plain JSON.
+function parseBankFile(text) {
+  let t = text.replace(/^\uFEFF/, '').trim();
+  const marker = '.concat(';
+  if (t.startsWith('window.TRAINER_BANKS') && t.includes(marker)) {
+    t = t.slice(t.indexOf(marker) + marker.length).replace(/\)\s*;?\s*$/, '');
+  }
+  const data = JSON.parse(t);
+  return Array.isArray(data) ? data : [data];
+}
+async function addBankFile(e) {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  let raws;
+  try { raws = parseBankFile(await file.text()); } catch { raws = []; }
+  const raw = raws.find(b => b && typeof b === 'object');
+  const prepared = raw && prepareBank(raw);
+  if (!prepared || !prepared.questions.length) {
+    toast("That file isn't a question bank the trainer can read");
+    return;
+  }
+  if (BUILTIN_IDS.has(prepared.id)) {
+    toast(`This bank is already in the trainer as "${BANKS.find(b => b.id === prepared.id).title}"`);
+    return switchBank(prepared.id);
+  }
+  const list = storedCustomBanks().filter(b => b.id !== prepared.id).concat([raw]);
+  let stored = true;
+  try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(list)); } catch { stored = false; }
+  const replaced = BANKS.some(b => b.id === prepared.id);
+  BANKS = [...BUILTIN_BANKS, ...customBanks(list)];
+  const skipped = raw.questions.length - prepared.questions.length;
+  toast(!stored ? "Added for this visit only: this browser doesn't allow saving it"
+    : `${replaced ? 'Updated' : 'Added'} "${prepared.title}": ${prepared.questions.length} questions`
+      + (skipped ? ` (${skipped} skipped: incomplete)` : ''));
+  await switchBank(prepared.id); // BANKS holds fresh objects, so an updated bank reloads too
+}
+async function removeCustomBank(id) {
+  saveJSON(CUSTOM_KEY, storedCustomBanks().filter(b => b.id !== id));
+  BANKS = BANKS.filter(b => b.id !== id);
+  toast('Question bank removed');
+  if (bank && bank.id === id) await switchBank(BANKS[0].id);
+  else render();
+}
 
 // The active bank; everything below reads these.
 let bank = null, GROUPS = [], TOPICS = [], TOPIC = {}, QUESTIONS = [], QTYPES = [], QTYPE = {};
@@ -682,8 +746,13 @@ function renderSetup() {
     <div class="card">
       <h1>Practice</h1>
       <label class="field" for="bank">Certificate</label>
-      <select id="bank">${BANKS.map(b => `<option value="${esc(b.id)}" ${b === bank ? 'selected' : ''}>${esc(b.title)}</option>`).join('')}</select>
-      <p class="field-note">${bank.description ? esc(bank.description) + ' ' : ''}${QUESTIONS.length} multiple-choice questions across ${TOPICS.length} topics. Your progress is kept separately for each certificate.</p>
+      <select id="bank">${BANKS.map(b => `<option value="${esc(b.id)}" ${b === bank ? 'selected' : ''}>${esc(b.title)}${b.custom ? ' (own bank)' : ''}</option>`).join('')}</select>
+      <p class="field-note">${bank.description ? esc(bank.description) + ' ' : ''}${QUESTIONS.length} multiple-choice questions across ${TOPICS.length} topics. Your progress is kept separately for each certificate.${bank.custom ? ' This is your own question bank: it is stored in this browser only, so on another device add the file again.' : ''}</p>
+      <div class="row bank-tools" id="bankTools">
+        <button class="btn small" id="addBankBtn">Add question bank\u2026</button>
+        ${bank.custom ? `<button class="btn small" id="removeBankBtn">Remove this bank</button>` : ''}
+        <input type="file" id="addBankFile" accept=".js,.json,.txt" hidden>
+      </div>
       <label class="field" for="scope">What to practise</label>
       <select id="scope">${scopeOptions(prefs.scope)}</select>
       ${QTYPES.length ? `
@@ -708,6 +777,18 @@ function renderSetup() {
       </div>
     </div>`;
   app().querySelector('#bank').onchange = e => switchBank(e.target.value);
+  app().querySelector('#addBankBtn').onclick = () => app().querySelector('#addBankFile').click();
+  app().querySelector('#addBankFile').onchange = addBankFile;
+  const removeBtn = app().querySelector('#removeBankBtn');
+  if (removeBtn) removeBtn.onclick = () => {
+    const area = app().querySelector('#bankTools');
+    const id = bank.id;
+    area.innerHTML = `<span>Remove "${esc(bank.title)}" from this browser? Your progress is kept and comes back if you add the file again.</span>
+      <button class="btn small danger" id="removeYes">Yes, remove</button>
+      <button class="btn small" id="removeNo">Cancel</button>`;
+    area.querySelector('#removeNo').onclick = renderSetup;
+    area.querySelector('#removeYes').onclick = () => removeCustomBank(id);
+  };
   app().querySelector('#scope').onchange = e => { prefs.scope = e.target.value; savePrefs(); };
   app().querySelectorAll('#qtype button').forEach(b => b.onclick = () => { prefs.qtype = b.dataset.qtype; savePrefs(); renderSetup(); });
   app().querySelectorAll('#len button').forEach(b => b.onclick = () => { prefs.length = +b.dataset.len; savePrefs(); renderSetup(); });

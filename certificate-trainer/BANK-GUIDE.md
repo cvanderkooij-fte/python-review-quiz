@@ -18,7 +18,13 @@ There are two ways to open the trainer:
   Progress is saved in that browser on that device only. Use Export and Import on the Progress
   tab to make a backup or move to another device. Clearing browser data deletes the progress.
 
-This guide explains how to create a new bank, check it and add it to the page.
+Anyone can also load a bank file into their own browser, without changing the page: on the
+Practice tab, click **Add question bank…** and choose the file. It appears in the Certificate
+list as "(own bank)" and is stored in that browser only. Colleagues who are not technical can
+make such a file with the Claude skill **oefenvragen maken** (in `skills/oefenvragen-maken`),
+which walks them through it step by step in Dutch.
+
+This guide explains how to create a new bank, check it and add it to the page for everyone.
 
 ## Before you start: content rules
 
@@ -93,6 +99,10 @@ Then update both versions:
   rebuilds the site within a few minutes. Note that everything in the repository, including
   every bank, is publicly readable.
 - **claude.ai page:** ask Claude to republish the Certificate Trainer with the new bank file.
+- **Skill:** add the new bank id to `BUILT_IN` in
+  `skills/oefenvragen-maken/scripts/maak_bank.py` and to the list of existing certificates in
+  its `SKILL.md`, then upload the skill again. Otherwise colleagues may create a bank with an
+  id the app already uses, and the app refuses such a file.
 
 Both keep the same link, and colleagues see the new certificate the next time they open or
 reload the page.
