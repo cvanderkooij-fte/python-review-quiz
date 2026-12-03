@@ -8,7 +8,7 @@ description: Helpt een medewerker stap voor stap een eigen set oefenvragen (een 
 Met deze skill begeleid je een collega van FTE Groep bij het maken van een vragenbank voor de
 Certificate Trainer: een oefenapp met meerkeuzevragen die bijhoudt welke onderwerpen iemand al
 beheerst en de zwakke onderwerpen vaker vraagt. Het eindresultaat is één bestand
-(`<bank-id>.js`) dat de collega zelf in de app laadt met de knop **Add question bank**.
+(`<bank-id>.js`) dat de collega zelf in de app laadt met de knop **Vragenbank toevoegen**.
 
 De meeste gebruikers zijn niet technisch. Zij hoeven nooit code, JSON of bestandsformaten te
 zien. Jij doet het technische werk op de achtergrond; de gebruiker beslist over de inhoud.
@@ -73,14 +73,15 @@ Bekijk aangeleverd materiaal meteen op persoonsgegevens (regel 2).
 - **In welke taal moeten de vragen?** Adviseer de taal van het echte examen, zodat de
   gebruiker went aan de termen. Kiest de gebruiker Nederlands bij een Engels examen, houd de
   officiële vaktermen dan Engels (zoals "Product Owner" of "business case"). Schrijf de titel,
-  de onderwerpnamen en de namen van de soorten vragen in dezelfde taal als de vragen. De
-  knoppen van de app zelf zijn altijd Engels.
+  de onderwerpnamen en de namen van de soorten vragen in dezelfde taal als de vragen. De app
+  zelf kan Nederlands of Engels zijn (knop NL/EN rechtsboven); dat staat los van de taal van
+  de vragen.
 - **Hoeveel vragen ongeveer?** Adviseer 8 tot 12 vragen per onderwerp. Minder dan 3 per
   onderwerp werkt slecht, omdat de app ongeveer 3 antwoorden nodig heeft om te weten of een
   onderwerp goed gaat. Meer dan zo'n 250 vragen in totaal is veel werk om te controleren.
 
 Bestaat het certificaat al in de app? Dat zijn nu **Python Review (freeCodeCamp)** en
-**PRINCE2 7 Foundation** (de gebruiker ziet de actuele lijst in de app onder Certificate).
+**PRINCE2 7 Foundation** (de gebruiker ziet de actuele lijst in de app onder Certificaat).
 Vertel dat dan, en vraag of de gebruiker toch een eigen set wil (bijvoorbeeld extra vragen of
 in een andere taal).
 
@@ -175,17 +176,18 @@ Leg uit, in deze volgorde en in gewone taal:
      https://claude.ai/artifact/N82upznufgi3JjYx3R6P66. Die werkt alleen als de beheerder hem
      met de collega heeft gedeeld; dan wordt de voortgang in het account bewaard. Werkt de
      link niet, gebruik dan de link hierboven.
-3. Klik op het tabblad **Practice** op **Add question bank…** en kies het bestand. Bovenin
-   verschijnt kort "Added ...".
-4. Het certificaat staat nu in de lijst **Certificate**, met "(own bank)" erachter. Kies
-   **Start quiz**.
+3. Staat de app in het Engels, klik dan rechtsboven op **NL**. Klik op het tabblad
+   **Oefenen** op **Vragenbank toevoegen…** en kies het bestand. Onderin verschijnt kort
+   "... toegevoegd". (In het Engels heten deze knoppen Practice en Add question bank.)
+4. Het certificaat staat nu in de lijst **Certificaat**, met "(eigen bank)" erachter. Kies
+   **Start de quiz**.
 
 Vertel er ook bij:
 
 - De eigen vragenbank wordt alleen in **deze browser** bewaard. Op een andere computer of
   telefoon laad je het bestand opnieuw. De voortgang op de claude.ai-versie blijft in het
-  account bewaard; op de openbare link alleen in de browser (met Export op het tabblad
-  Progress maak je een back-up).
+  account bewaard; op de openbare link alleen in de browser (met **Voortgang exporteren** op
+  het tabblad Voortgang maak je een back-up).
 - **Collega's laten meedoen?** Stuur ze het bestand; zij laden het op dezelfde manier.
 - **Voor iedereen in de app zetten?** Stuur het bestand (via Teams of e-mail) naar
   Cristopher, de beheerder van de Certificate Trainer, die het controleert en er vast in zet. De voortgang van iedereen
@@ -203,7 +205,7 @@ verbeteren:
    iemands voortgang onder die ids. Twee uitzonderingen: verandert het juiste antwoord, of gaat
    een vraag over iets anders, geef de vraag dan een nieuw id, zodat oude antwoorden niet
    meetellen. Nieuwe vragen krijgen nieuwe ids.
-4. Maak het bestand opnieuw (stap 5). Laden met **Add question bank** werkt de bank bij in
+4. Maak het bestand opnieuw (stap 5). Laden met **Vragenbank toevoegen** werkt de bank bij in
    plaats van een tweede te maken; de voortgang blijft bewaard.
 
 ## Werken met bestanden

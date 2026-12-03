@@ -24,6 +24,9 @@ list as "(own bank)" and is stored in that browser only. Colleagues who are not 
 make such a file with the Claude skill **oefenvragen maken** (in `skills/oefenvragen-maken`),
 which walks them through it step by step in Dutch.
 
+The interface can be switched between English and Dutch with EN/NL in the header; by default
+it follows the browser language. Question banks are always shown in their own language.
+
 This guide explains how to create a new bank, check it and add it to the page for everyone.
 
 ## Before you start: content rules

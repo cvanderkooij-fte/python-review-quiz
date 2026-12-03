@@ -2,7 +2,7 @@
 
 De Certificate Trainer is één oefenpagina met meerdere vragenbanken, één per certificaat
 (bijvoorbeeld PRINCE2 Foundation of Lean Six Sigma Yellow Belt). Collega's kiezen bovenaan het
-scherm Practice een certificaat. Ieders voortgang wordt per certificaat opgeslagen, in het eigen
+tabblad Oefenen een certificaat. Ieders voortgang wordt per certificaat opgeslagen, in het eigen
 claude.ai-account of (via de openbare link) in de eigen browser. Niemand anders kan die
 voortgang zien, ook de eigenaar van de pagina niet.
 
@@ -15,18 +15,19 @@ Je kunt de trainer op twee manieren openen:
   het menu Share, met het niveau "can use".
 - **Openbare link** (geen account nodig):
   https://cvanderkooij-fte.github.io/python-review-quiz/certificate-trainer/
-  De voortgang wordt alleen in die browser op dat apparaat opgeslagen. Met Export en Import op
-  het tabblad Progress maak je een back-up of zet je de voortgang over naar een ander apparaat.
+  De voortgang wordt alleen in die browser op dat apparaat opgeslagen. Met Voortgang exporteren en
+  importeren op het tabblad Voortgang maak je een back-up of zet je de voortgang over naar een ander apparaat.
   Wie de browsergegevens wist, verliest de voortgang.
 
 Iedereen kan ook zelf een bankbestand in de eigen browser laden, zonder de pagina te
-veranderen: klik op het tabblad Practice op **Add question bank…** en kies het bestand. Het
-verschijnt in de lijst Certificate met "(own bank)" erachter en wordt alleen in die browser
+veranderen: klik op het tabblad Oefenen op **Vragenbank toevoegen…** en kies het bestand. Het
+verschijnt in de lijst Certificaat met "(eigen bank)" erachter en wordt alleen in die browser
 bewaard. Collega's die niet technisch zijn, maken zo'n bestand met de Claude-skill
 **oefenvragen maken** (in `skills/oefenvragen-maken`), die hen er stap voor stap doorheen
 leidt.
 
-De trainer zelf is Engelstalig. Deze handleiding legt uit hoe je een nieuwe vragenbank maakt,
+De trainer is Nederlands of Engels: kies rechtsboven NL of EN. Standaard volgt hij de taal
+van de browser. De vragen zelf blijven in de taal van de vragenbank. Deze handleiding legt uit hoe je een nieuwe vragenbank maakt,
 controleert en voor iedereen aan de pagina toevoegt.
 
 ## Voordat je begint: regels voor de inhoud
@@ -156,10 +157,10 @@ window.TRAINER_BANKS = (window.TRAINER_BANKS || []).concat([
 | Veld | Verplicht | Toelichting |
 |---|---|---|
 | `id` | ja | Kleine letters, cijfers en streepjes. Verander het nooit meer zodra collega's de bank gebruiken: de voortgang wordt onder dit id opgeslagen. |
-| `title`, `description` | title wel | Getoond in de certificaatkeuze en op het scherm Practice. |
+| `title`, `description` | title wel | Getoond in de certificaatkeuze en op het tabblad Oefenen. |
 | `groups` | nee | Deel topics in secties in, bijvoorbeeld hoofdstukken van de syllabus. Zonder groups staan alle topics in één lijst. |
-| `topics` | ja | In de volgorde van de syllabus; het tabblad Progress volgt deze volgorde. |
-| `types` | nee | Met twee of meer types verschijnt op het scherm Practice een filter "Question type". |
+| `topics` | ja | In de volgorde van de syllabus; het tabblad Voortgang volgt deze volgorde. |
+| `types` | nee | Met twee of meer types verschijnt op het tabblad Oefenen een filter "Soort vraag". |
 | `codeLanguage` | nee | Alleen voor banken met codevoorbeelden, bijv. `"python"`. Python-code krijgt kleuren; andere talen worden als platte tekst getoond. Codevoorbeelden horen in het veld `code` van een vraag. |
 | vraag-`id` | ja | Uniek binnen de bank. Houd ids gelijk als je een vraag aanpast: de antwoordgeschiedenis wordt per id opgeslagen. |
 | `options` | ja | 2 tot 6 antwoorden; collega's antwoorden met de toetsen 1 tot 6. |

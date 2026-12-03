@@ -110,6 +110,11 @@ nav.tabs button {
   border: 0; background: transparent; padding: 6px 14px; border-radius: 7px; color: var(--text-2); font-weight: 600;
 }
 nav.tabs button[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.lang-switch { display: flex; gap: 2px; background: var(--surface-2); padding: 3px; border-radius: 9px; }
+.lang-switch button {
+  border: 0; background: transparent; padding: 4px 9px; border-radius: 6px; color: var(--text-2); font-weight: 600; font-size: 13px;
+}
+.lang-switch button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 
 .card {
   background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px;
@@ -268,6 +273,10 @@ table.res td.n { text-align: right; font-variant-numeric: tabular-nums; }
       <button role="tab" data-tab="practice" aria-selected="true">Practice</button>
       <button role="tab" data-tab="progress" aria-selected="false">Progress</button>
     </nav>
+    <div class="lang-switch" role="group" aria-label="Language / Taal">
+      <button data-lang="en" aria-pressed="true" title="English">EN</button>
+      <button data-lang="nl" aria-pressed="false" title="Nederlands">NL</button>
+    </div>
   </header>
   <main id="app"></main>
 </div>
@@ -342,11 +351,11 @@ async function addBankFile(e) {
   const raw = raws.find(b => b && typeof b === 'object');
   const prepared = raw && prepareBank(raw);
   if (!prepared || !prepared.questions.length) {
-    toast("That file isn't a question bank the trainer can read");
+    toast(t('bankUnreadable'));
     return;
   }
   if (BUILTIN_IDS.has(prepared.id)) {
-    toast(`This bank is already in the trainer as "${BANKS.find(b => b.id === prepared.id).title}"`);
+    toast(t('bankExists', BANKS.find(b => b.id === prepared.id).title));
     return switchBank(prepared.id);
   }
   const list = storedCustomBanks().filter(b => b.id !== prepared.id).concat([raw]);
@@ -355,15 +364,14 @@ async function addBankFile(e) {
   const replaced = BANKS.some(b => b.id === prepared.id);
   BANKS = [...BUILTIN_BANKS, ...customBanks(list)];
   const skipped = raw.questions.length - prepared.questions.length;
-  toast(!stored ? "Added for this visit only: this browser doesn't allow saving it"
-    : `${replaced ? 'Updated' : 'Added'} "${prepared.title}": ${prepared.questions.length} questions`
-      + (skipped ? ` (${skipped} skipped: incomplete)` : ''));
+  toast(!stored ? t('bankNotStored')
+    : t('bankAdded', prepared.title, prepared.questions.length, replaced) + (skipped ? t('bankSkipped', skipped) : ''));
   await switchBank(prepared.id); // BANKS holds fresh objects, so an updated bank reloads too
 }
 async function removeCustomBank(id) {
   saveJSON(CUSTOM_KEY, storedCustomBanks().filter(b => b.id !== id));
   BANKS = BANKS.filter(b => b.id !== id);
-  toast('Question bank removed');
+  toast(t('bankRemoved'));
   if (bank && bank.id === id) await switchBank(BANKS[0].id);
   else render();
 }
@@ -392,6 +400,132 @@ function saveJSON(key, val) {
 let state = emptyState();
 let prefs = Object.assign({ bank: null, scope: 'smart', length: 20, qtype: 'all', sort: 'course' }, loadJSON(PREFS_KEY) || {});
 const savePrefs = () => saveJSON(PREFS_KEY, prefs);
+
+// ---------- Interface language ----------
+// The interface is English or Dutch (switch in the header; default follows the browser).
+// Question banks are shown in their own language. A text is a string or a function of its values.
+const STR = {
+  en: {
+    practice: 'Practice', progress: 'Progress', topicsGroup: 'Topics',
+    sync_local: 'Saved in this browser', sync_connecting: 'Connecting to your account\u2026', sync_saving: 'Saving\u2026',
+    sync_synced: 'Saved to your account', sync_offline: "Can't reach your account; saving in this browser",
+    sync_error: 'Account save failed; saving in this browser',
+    st_strong: 'Strong', st_learning: 'Learning', st_weak: 'Needs work', st_new: 'Not enough data',
+    noBanks: 'No question banks are loaded yet. Click <b>Add question bank\u2026</b> on the Practice tab, or see <code>BANK-GUIDE.md</code>.',
+    certificate: 'Certificate', ownBank: '(own bank)',
+    bankSummary: (q, t) => `${q} multiple-choice questions across ${t} topics. Your progress is kept separately for each certificate.`,
+    ownBankNote: 'This is your own question bank: it is stored in this browser only, so on another device add the file again.',
+    addBank: 'Add question bank\u2026', removeBank: 'Remove this bank',
+    removeAsk: title => `Remove "${title}" from this browser? Your progress is kept and comes back if you add the file again.`,
+    removeYes: 'Yes, remove', cancel: 'Cancel',
+    bankUnreadable: "That file isn't a question bank the trainer can read",
+    bankExists: title => `This bank is already in the trainer as "${title}"`,
+    bankNotStored: "Added for this visit only: this browser doesn't allow saving it",
+    bankAdded: (title, n, updated) => `${updated ? 'Updated' : 'Added'} "${title}": ${n} questions`,
+    bankSkipped: n => ` (${n} skipped: incomplete)`, bankRemoved: 'Question bank removed',
+    whatToPractise: 'What to practise', smart: 'Smart mix: all topics, weak ones more often',
+    smartNew: 'Smart mix: new questions from all topics, weak ones more often',
+    mistakes: n => `Review my mistakes (${n})`, allOf: name => `All of ${name}`,
+    questionType: 'Question type', allTypes: 'All', sessionLength: 'Session length', endless: 'Endless', startQuiz: 'Start quiz',
+    focusTitle: 'Focus areas right now', noWeakTitle: 'No weak topics yet.',
+    noWeak: (s, t) => `Smart mix keeps exploring topics you haven't covered (${s}/${t} started).`,
+    newTitle: 'New here?', newText: 'Start with Smart mix. After about 3 answers per topic, the trainer knows your weak spots and asks about them more often.',
+    noMistakes: type => `No ${type ? type.toLowerCase() + ' ' : ''}mistakes to review. Nice work!`,
+    allSeen: type => `You've answered every ${type ? type.toLowerCase() + ' ' : ''}question at least once.`,
+    noTypeQuestions: type => `This selection has no ${type.toLowerCase()} questions.`,
+    nothing: 'Nothing to practise in this selection.',
+    question: n => `Question ${n}`, score: (a, b) => `Score ${a}/${b}`, endSession: 'End session',
+    markCorrect: '\u2713 Correct', markYours: '\u2717 Your answer', correct: 'Correct!', notQuite: 'Not quite.',
+    pressEnter: 'Press Enter', seeResults: 'See results', nextQuestion: 'Next question', hint: 'Hint', showHint: 'Show hint',
+    keysHelp: (n, hint) => `Press 1\u2013${n} to answer${hint ? ', H for a hint' : ''}`,
+    copy: 'Copy', copied: 'Copied', copyCode: 'Copy code', codeSelected: key => `Code selected: press ${key}+C to copy`,
+    sessionDone: 'Session complete', questionsCount: n => `${n} ${n === 1 ? 'question' : 'questions'}`,
+    nCorrect: (a, b) => `${a} of ${b} correct`, byTopic: 'By topic (this session)', topic: 'Topic', scoreCol: 'Score',
+    overallStatus: 'Overall status', anotherRound: 'Another round', drill: name => `Drill weakest: ${name}`, backToSetup: 'Back to setup',
+    progressFor: 'Progress for', answersGiven: 'Answers given', accuracy: 'Overall accuracy', questionsSeen: 'Questions seen',
+    topicsStrong: 'Topics strong', mastery: 'Topic mastery', syllabusOrder: 'Syllabus order', weakestFirst: 'Weakest first',
+    allWeakestFirst: 'All topics, weakest first',
+    masteryNote: n => `Mastery is your recent accuracy per topic, with newer answers counting more. A topic needs ${n} answers before it gets a status. Click a topic to practise it.`,
+    masteryCol: 'Mastery', statusCol: 'Status', practiseTopic: name => `Practise ${name}`,
+    topicMeta: (n, s, t) => `${n} answered \u00b7 ${s}/${t} items seen`,
+    exportProgress: 'Export progress', importProgress: 'Import progress', resetProgress: 'Reset progress for this certificate',
+    resetAsk: title => `Erase your progress for ${title}? This can't be undone.`, resetYes: 'Yes, reset', progressReset: 'Progress reset',
+    noDownloads: "Downloads aren't available here", exported: 'Progress exported', exportFailed: "Couldn't export the file",
+    otherBank: id => `That file belongs to another certificate (${id})`, imported: 'Progress imported',
+    badImport: 'That file is not a valid progress export',
+  },
+  nl: {
+    practice: 'Oefenen', progress: 'Voortgang', topicsGroup: 'Onderwerpen',
+    sync_local: 'Opgeslagen in deze browser', sync_connecting: 'Verbinden met je account\u2026', sync_saving: 'Opslaan\u2026',
+    sync_synced: 'Opgeslagen in je account', sync_offline: 'Account niet bereikbaar; opgeslagen in deze browser',
+    sync_error: 'Opslaan in je account mislukt; opgeslagen in deze browser',
+    st_strong: 'Sterk', st_learning: 'Gaat de goede kant op', st_weak: 'Meer oefenen', st_new: 'Nog te weinig antwoorden',
+    noBanks: 'Er zijn nog geen vragenbanken geladen. Klik op het tabblad Oefenen op <b>Vragenbank toevoegen\u2026</b>, of zie <code>BANK-GUIDE.nl.md</code>.',
+    certificate: 'Certificaat', ownBank: '(eigen bank)',
+    bankSummary: (q, t) => `${q} meerkeuzevragen over ${t} onderwerpen. Je voortgang wordt per certificaat apart bijgehouden.`,
+    ownBankNote: 'Dit is je eigen vragenbank: die staat alleen in deze browser. Voeg het bestand op een ander apparaat opnieuw toe.',
+    addBank: 'Vragenbank toevoegen\u2026', removeBank: 'Deze bank verwijderen',
+    removeAsk: title => `"${title}" uit deze browser verwijderen? Je voortgang blijft bewaard en komt terug als je het bestand opnieuw toevoegt.`,
+    removeYes: 'Ja, verwijderen', cancel: 'Annuleren',
+    bankUnreadable: 'Dit bestand is geen vragenbank die de trainer kan lezen',
+    bankExists: title => `Deze bank staat al in de trainer als "${title}"`,
+    bankNotStored: 'Alleen voor dit bezoek toegevoegd: deze browser staat opslaan niet toe',
+    bankAdded: (title, n, updated) => `"${title}" ${updated ? 'bijgewerkt' : 'toegevoegd'}: ${n} vragen`,
+    bankSkipped: n => ` (${n} overgeslagen: onvolledig)`, bankRemoved: 'Vragenbank verwijderd',
+    whatToPractise: 'Wat wil je oefenen?', smart: 'Slimme mix: alle onderwerpen, zwakke vaker',
+    smartNew: 'Slimme mix: nieuwe vragen uit alle onderwerpen, zwakke vaker',
+    mistakes: n => `Mijn fouten herhalen (${n})`, allOf: name => `Alles uit ${name}`,
+    questionType: 'Soort vraag', allTypes: 'Alle', sessionLength: 'Aantal vragen', endless: 'Onbeperkt', startQuiz: 'Start de quiz',
+    focusTitle: 'Hier valt nu het meeste te winnen', noWeakTitle: 'Nog geen zwakke onderwerpen.',
+    noWeak: (s, t) => `De slimme mix blijft onderwerpen verkennen die je nog niet hebt gehad (${s}/${t} begonnen).`,
+    newTitle: 'Nieuw hier?', newText: 'Begin met de slimme mix. Na ongeveer 3 antwoorden per onderwerp weet de trainer waar je zwakke plekken zitten en vraagt daar vaker naar.',
+    noMistakes: type => `Geen fouten${type ? ' bij ' + type.toLowerCase() : ''} om te herhalen. Goed bezig!`,
+    allSeen: type => `Je hebt alle vragen${type ? ' van het soort ' + type.toLowerCase() : ''} al minstens \u00e9\u00e9n keer beantwoord.`,
+    noTypeQuestions: type => `Deze selectie heeft geen vragen van het soort ${type.toLowerCase()}.`,
+    nothing: 'Er is niets te oefenen in deze selectie.',
+    question: n => `Vraag ${n}`, score: (a, b) => `Score ${a}/${b}`, endSession: 'Stoppen',
+    markCorrect: '\u2713 Goed', markYours: '\u2717 Jouw antwoord', correct: 'Goed!', notQuite: 'Helaas, niet goed.',
+    pressEnter: 'Druk op Enter', seeResults: 'Bekijk je resultaat', nextQuestion: 'Volgende vraag', hint: 'Hint', showHint: 'Toon hint',
+    keysHelp: (n, hint) => `Druk op 1\u2013${n} om te antwoorden${hint ? ', H voor een hint' : ''}`,
+    copy: 'Kopi\u00ebren', copied: 'Gekopieerd', copyCode: 'Code kopi\u00ebren', codeSelected: key => `Code geselecteerd: druk op ${key}+C om te kopi\u00ebren`,
+    sessionDone: 'Sessie afgerond', questionsCount: n => `${n} ${n === 1 ? 'vraag' : 'vragen'}`,
+    nCorrect: (a, b) => `${a} van ${b} goed`, byTopic: 'Per onderwerp (deze sessie)', topic: 'Onderwerp', scoreCol: 'Score',
+    overallStatus: 'Status totaal', anotherRound: 'Nog een ronde', drill: name => `Oefen zwakste: ${name}`, backToSetup: 'Terug naar start',
+    progressFor: 'Voortgang voor', answersGiven: 'Antwoorden gegeven', accuracy: 'Totaal goed', questionsSeen: 'Vragen gezien',
+    topicsStrong: 'Onderwerpen sterk', mastery: 'Beheersing per onderwerp', syllabusOrder: 'Volgorde syllabus', weakestFirst: 'Zwakste eerst',
+    allWeakestFirst: 'Alle onderwerpen, zwakste eerst',
+    masteryNote: n => `Beheersing is je score van de laatste tijd per onderwerp; recente antwoorden tellen zwaarder. Een onderwerp krijgt een status na ${n} antwoorden. Klik op een onderwerp om het te oefenen.`,
+    masteryCol: 'Beheersing', statusCol: 'Status', practiseTopic: name => `${name} oefenen`,
+    topicMeta: (n, s, t) => `${n} beantwoord \u00b7 ${s}/${t} vragen gezien`,
+    exportProgress: 'Voortgang exporteren', importProgress: 'Voortgang importeren', resetProgress: 'Voortgang voor dit certificaat wissen',
+    resetAsk: title => `Je voortgang voor ${title} wissen? Dit kan niet ongedaan worden gemaakt.`, resetYes: 'Ja, wissen', progressReset: 'Voortgang gewist',
+    noDownloads: 'Downloaden kan hier niet', exported: 'Voortgang ge\u00ebxporteerd', exportFailed: 'Exporteren is niet gelukt',
+    otherBank: id => `Dat bestand hoort bij een ander certificaat (${id})`, imported: 'Voortgang ge\u00efmporteerd',
+    badImport: 'Dat bestand is geen geldige voortgangsexport',
+  },
+};
+const browserLang = () => { try { return /^nl\b/i.test(navigator.language || '') ? 'nl' : 'en'; } catch { return 'en'; } };
+let lang = STR[prefs.lang] ? prefs.lang : browserLang();
+function t(key, ...args) {
+  const v = STR[lang][key] ?? STR.en[key];
+  return typeof v === 'function' ? v(...args) : v;
+}
+const groupName = g => g.id === '_all' ? t('topicsGroup') : g.name;
+// Texts outside #app: tab names, the language switch and the page language.
+function applyChrome() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('nav.tabs button').forEach(b => { b.textContent = t(b.dataset.tab); });
+  document.querySelectorAll('.lang-switch button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  if (syncKey) setSync(syncKey);
+}
+function setLang(next) {
+  if (!STR[next] || next === lang) return;
+  lang = next;
+  prefs.lang = next;
+  savePrefs();
+  applyChrome();
+  render();
+}
 function save() {
   state.updated = Date.now();
   saveJSON(storeKey(), state);
@@ -415,19 +549,13 @@ function useBank(b) {
 }
 
 const sync = { db: null, uid: null, ref: null, unsub: null, loaded: false, writing: false, dirty: false, timer: null, readOnly: false };
-const SYNC_TEXT = {
-  local: ['', 'Saved in this browser'],
-  connecting: ['busy', 'Connecting to your account\u2026'],
-  saving: ['busy', 'Saving\u2026'],
-  synced: ['ok', 'Saved to your account'],
-  offline: ['warn', "Can't reach your account; saving in this browser"],
-  error: ['err', 'Account save failed; saving in this browser'],
-};
+const SYNC_CLASS = { local: '', connecting: 'busy', saving: 'busy', synced: 'ok', offline: 'warn', error: 'err' };
+let syncKey = null;
 function setSync(key) {
-  const [cls, text] = SYNC_TEXT[key];
+  syncKey = key;
   const el = document.getElementById('sync');
-  el.className = 'sync ' + cls;
-  document.getElementById('syncText').textContent = text;
+  el.className = 'sync ' + SYNC_CLASS[key];
+  document.getElementById('syncText').textContent = t('sync_' + key);
 }
 function hasProgress(s) { return Object.keys(s.items).length > 0; }
 
@@ -556,7 +684,6 @@ function topicStatus(id) {
   if (t.ewma >= 0.6) return 'learning';
   return 'weak';
 }
-const STATUS_LABEL = { strong: 'Strong', learning: 'Learning', weak: 'Needs work', new: 'Not enough data' };
 
 function record(item, score) {
   const s = state.items[item.id] || (state.items[item.id] = { box: 0, seen: 0, right: 0 });
@@ -660,20 +787,20 @@ function highlightPython(code) {
 // Short language names read as acronyms (SQL, VBA); longer ones are capitalised (Python).
 const codeLabel = () => {
   const lang = String(bank.codeLanguage || '');
-  if (!lang) return 'Code';
+  if (!lang) return 'Code'; // the same word in English and Dutch
   return lang.length <= 3 ? lang.toUpperCase() : lang.charAt(0).toUpperCase() + lang.slice(1);
 };
 const codeBlock = code => code ? `<div class="code-block">
-  <div class="code-head"><span>${esc(codeLabel())}</span><button type="button" class="copy-btn" aria-label="Copy code">Copy</button></div>
+  <div class="code-head"><span>${esc(codeLabel())}</span><button type="button" class="copy-btn" aria-label="${esc(t('copyCode'))}">${esc(t('copy'))}</button></div>
   <pre class="code"><code>${String(bank.codeLanguage).toLowerCase() === 'python' ? highlightPython(code) : esc(code)}</code></pre></div>` : '';
 
 function copyCode(btn) {
   const codeEl = btn.closest('.code-block').querySelector('pre code');
   const text = codeEl.textContent;
   const done = () => {
-    btn.textContent = 'Copied';
+    btn.textContent = t('copied');
     btn.classList.add('done');
-    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1500);
+    setTimeout(() => { btn.textContent = t('copy'); btn.classList.remove('done'); }, 1500);
   };
   // Fallback when the clipboard is refused: select the code so Cmd/Ctrl+C copies it.
   const selectCode = () => {
@@ -682,12 +809,12 @@ function copyCode(btn) {
     const sel = getSelection();
     sel.removeAllRanges();
     sel.addRange(range);
-    toast('Code selected: press ' + (/Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl') + '+C to copy');
+    toast(t('codeSelected', /Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl'));
   };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, selectCode);
   else selectCode();
 }
-const statusBadge = st => `<span class="status st-${st}"><span class="dot" aria-hidden="true"></span>${STATUS_LABEL[st]}</span>`;
+const statusBadge = st => `<span class="status st-${st}"><span class="dot" aria-hidden="true"></span>${esc(t('st_' + st))}</span>`;
 const pct = x => Math.round(x * 100) + '%';
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
@@ -708,7 +835,7 @@ function setTab(tab) {
 }
 function render() {
   if (!bank) {
-    app().innerHTML = `<div class="card empty">No question banks are loaded yet. Add a bank file to <code>banks/</code> and a script tag for it in <code>index.html</code>; see <code>BANK-GUIDE.md</code>.</div>`;
+    app().innerHTML = `<div class="card empty">${t('noBanks')}</div>`;
     return;
   }
   if (view === 'progress') return renderProgress();
@@ -719,14 +846,14 @@ function render() {
 
 function scopeOptions(selected) {
   const mistakeCount = questionsOfType(prefs.qtype).filter(isMistake).length;
-  let html = `<option value="smart">Smart mix: all topics, weak ones more often</option>`;
-  html += `<option value="smart-new">Smart mix: new questions from all topics, weak ones more often</option>`;
-  html += `<option value="mistakes">Review my mistakes (${mistakeCount})</option>`;
+  let html = `<option value="smart">${esc(t('smart'))}</option>`;
+  html += `<option value="smart-new">${esc(t('smartNew'))}</option>`;
+  html += `<option value="mistakes">${esc(t('mistakes', mistakeCount))}</option>`;
   for (const g of GROUPS) {
-    const topics = TOPICS.filter(t => t.group === g.id);
-    html += `<optgroup label="${esc(g.name)}">`;
-    if (GROUPS.length > 1) html += `<option value="group:${esc(g.id)}">All of ${esc(g.name)}</option>`;
-    for (const t of topics) html += `<option value="topic:${esc(t.id)}">${esc(t.name)}</option>`;
+    const topics = TOPICS.filter(tp => tp.group === g.id);
+    html += `<optgroup label="${esc(groupName(g))}">`;
+    if (GROUPS.length > 1) html += `<option value="group:${esc(g.id)}">${esc(t('allOf', groupName(g)))}</option>`;
+    for (const tp of topics) html += `<option value="topic:${esc(tp.id)}">${esc(tp.name)}</option>`;
     html += `</optgroup>`;
   }
   return html.replace(`value="${esc(selected)}"`, `value="${esc(selected)}" selected`);
@@ -739,41 +866,42 @@ function weakestTopics(n) {
 
 function renderSetup() {
   const weak = weakestTopics(3);
-  const seenTopics = TOPICS.filter(t => topicStats(t.id).n > 0).length;
+  const seenTopics = TOPICS.filter(tp => topicStats(tp.id).n > 0).length;
   const lengths = [10, 20, 30, 0];
-  const typeNote = QTYPES.filter(t => t.id !== 'all' && t.description).map(t => `${esc(t.label)}: ${esc(t.description)}`).join(' ');
+  const typeNote = QTYPES.filter(ty => ty.id !== 'all' && ty.description).map(ty => `${esc(ty.label)}: ${esc(ty.description)}`).join(' ');
+  const typeLabel = ty => ty.id === 'all' ? t('allTypes') : ty.label;
   app().innerHTML = `
     <div class="card">
-      <h1>Practice</h1>
-      <label class="field" for="bank">Certificate</label>
-      <select id="bank">${BANKS.map(b => `<option value="${esc(b.id)}" ${b === bank ? 'selected' : ''}>${esc(b.title)}${b.custom ? ' (own bank)' : ''}</option>`).join('')}</select>
-      <p class="field-note">${bank.description ? esc(bank.description) + ' ' : ''}${QUESTIONS.length} multiple-choice questions across ${TOPICS.length} topics. Your progress is kept separately for each certificate.${bank.custom ? ' This is your own question bank: it is stored in this browser only, so on another device add the file again.' : ''}</p>
+      <h1>${esc(t('practice'))}</h1>
+      <label class="field" for="bank">${esc(t('certificate'))}</label>
+      <select id="bank">${BANKS.map(b => `<option value="${esc(b.id)}" ${b === bank ? 'selected' : ''}>${esc(b.title)}${b.custom ? ' ' + esc(t('ownBank')) : ''}</option>`).join('')}</select>
+      <p class="field-note">${bank.description ? esc(bank.description) + ' ' : ''}${esc(t('bankSummary', QUESTIONS.length, TOPICS.length))}${bank.custom ? ' ' + esc(t('ownBankNote')) : ''}</p>
       <div class="row bank-tools" id="bankTools">
-        <button class="btn small" id="addBankBtn">Add question bank\u2026</button>
-        ${bank.custom ? `<button class="btn small" id="removeBankBtn">Remove this bank</button>` : ''}
+        <button class="btn small" id="addBankBtn">${esc(t('addBank'))}</button>
+        ${bank.custom ? `<button class="btn small" id="removeBankBtn">${esc(t('removeBank'))}</button>` : ''}
         <input type="file" id="addBankFile" accept=".js,.json,.txt" hidden>
       </div>
-      <label class="field" for="scope">What to practise</label>
+      <label class="field" for="scope">${esc(t('whatToPractise'))}</label>
       <select id="scope">${scopeOptions(prefs.scope)}</select>
       ${QTYPES.length ? `
-      <label class="field">Question type</label>
+      <label class="field">${esc(t('questionType'))}</label>
       <div class="seg" id="qtype">
-        ${QTYPES.map(t => `<button data-qtype="${esc(t.id)}" aria-pressed="${prefs.qtype === t.id}">${esc(t.label)} <span class="muted">${questionsOfType(t.id).length}</span></button>`).join('')}
+        ${QTYPES.map(ty => `<button data-qtype="${esc(ty.id)}" aria-pressed="${prefs.qtype === ty.id}">${esc(typeLabel(ty))} <span class="muted">${questionsOfType(ty.id).length}</span></button>`).join('')}
       </div>
       ${typeNote ? `<p class="field-note">${typeNote}</p>` : ''}` : ''}
-      <label class="field">Session length</label>
+      <label class="field">${esc(t('sessionLength'))}</label>
       <div class="seg" id="len">
-        ${lengths.map(l => `<button data-len="${l}" aria-pressed="${prefs.length === l}">${l || 'Endless'}</button>`).join('')}
+        ${lengths.map(l => `<button data-len="${l}" aria-pressed="${prefs.length === l}">${l || esc(t('endless'))}</button>`).join('')}
       </div>
       <div class="row" style="margin-top:24px">
-        <button class="btn primary" id="start">Start quiz</button>
+        <button class="btn primary" id="start">${esc(t('startQuiz'))}</button>
       </div>
       <div class="focus-box">
         ${weak.length
-          ? `<strong>Focus areas right now</strong><ul>${weak.map(t => `<li>${esc(t.name)}: ${pct(topicStats(t.id).ewma)}</li>`).join('')}</ul>`
+          ? `<strong>${esc(t('focusTitle'))}</strong><ul>${weak.map(tp => `<li>${esc(tp.name)}: ${pct(topicStats(tp.id).ewma)}</li>`).join('')}</ul>`
           : seenTopics
-            ? `<strong>No weak topics yet.</strong> Smart mix keeps exploring topics you haven't covered (${seenTopics}/${TOPICS.length} started).`
-            : `<strong>New here?</strong> Start with Smart mix. After about 3 answers per topic, the trainer knows your weak spots and asks about them more often.`}
+            ? `<strong>${esc(t('noWeakTitle'))}</strong> ${esc(t('noWeak', seenTopics, TOPICS.length))}`
+            : `<strong>${esc(t('newTitle'))}</strong> ${esc(t('newText'))}`}
       </div>
     </div>`;
   app().querySelector('#bank').onchange = e => switchBank(e.target.value);
@@ -783,9 +911,9 @@ function renderSetup() {
   if (removeBtn) removeBtn.onclick = () => {
     const area = app().querySelector('#bankTools');
     const id = bank.id;
-    area.innerHTML = `<span>Remove "${esc(bank.title)}" from this browser? Your progress is kept and comes back if you add the file again.</span>
-      <button class="btn small danger" id="removeYes">Yes, remove</button>
-      <button class="btn small" id="removeNo">Cancel</button>`;
+    area.innerHTML = `<span>${esc(t('removeAsk', bank.title))}</span>
+      <button class="btn small danger" id="removeYes">${esc(t('removeYes'))}</button>
+      <button class="btn small" id="removeNo">${esc(t('cancel'))}</button>`;
     area.querySelector('#removeNo').onclick = renderSetup;
     area.querySelector('#removeYes').onclick = () => removeCustomBank(id);
   };
@@ -800,11 +928,11 @@ function startSession(scope, length, qtype = 'all') {
   if (!validScope(scope)) scope = 'smart';
   const pool = poolFor(scope, qtype);
   if (!pool.length) {
-    const kind = qtype === 'all' ? '' : QTYPE[qtype].label.toLowerCase() + ' ';
-    toast(scope === 'mistakes' ? `No ${kind}mistakes to review. Nice work!`
-      : scope === 'smart-new' ? `You've answered every ${kind}question at least once.`
-      : qtype !== 'all' ? `This selection has no ${kind}questions.`
-      : 'Nothing to practise in this selection.');
+    const type = qtype === 'all' ? '' : QTYPE[qtype].label;
+    toast(scope === 'mistakes' ? t('noMistakes', type)
+      : scope === 'smart-new' ? t('allSeen', type)
+      : type ? t('noTypeQuestions', type)
+      : t('nothing'));
     return;
   }
   // A mistakes review is exactly the list of current mistakes, and a new-questions
@@ -835,12 +963,12 @@ function sessionBar() {
   const total = s.length ? `${Math.min(n, s.length)} / ${s.length}` : `${n}`;
   return `
     <div class="sess-bar">
-      <span>Question ${total}</span>
+      <span>${esc(t('question', total))}</span>
       <span class="chip">${esc(topic.name)}</span>
       ${statusBadge(topicStatus(topic.id))}
       <span class="grow"></span>
-      ${s.results.length ? `<span>Score ${correct}/${s.results.length}</span>` : ''}
-      <button class="btn small" id="endBtn">End session</button>
+      ${s.results.length ? `<span>${esc(t('score', correct, s.results.length))}</span>` : ''}
+      <button class="btn small" id="endBtn">${esc(t('endSession'))}</button>
     </div>
     ${s.length ? `<div class="pbar"><i style="width:${(s.results.length / s.length) * 100}%"></i></div>` : ''}`;
 }
@@ -854,8 +982,8 @@ function renderQuestion() {
   const optsHtml = s.order.map((oi, pos) => {
     let cls = '', mark = '';
     if (s.answered) {
-      if (oi === q.answer) { cls = 'correct'; mark = '\u2713 Correct'; }
-      else if (oi === s.chosen) { cls = 'wrong'; mark = '\u2717 Your answer'; }
+      if (oi === q.answer) { cls = 'correct'; mark = esc(t('markCorrect')); }
+      else if (oi === s.chosen) { cls = 'wrong'; mark = esc(t('markYours')); }
       else cls = 'dim';
     }
     const why = s.answered && Array.isArray(q.why) && q.why[oi] ? `<span class="why">${md(q.why[oi])}</span>` : '';
@@ -872,13 +1000,13 @@ function renderQuestion() {
       <div aria-live="polite">
       ${s.answered ? `
         <div class="feedback ${ok ? 'ok' : 'no'}">
-          <strong>${ok ? 'Correct!' : 'Not quite.'}</strong>${md(q.explain || '')}
+          <strong>${esc(ok ? t('correct') : t('notQuite'))}</strong>${md(q.explain || '')}
         </div>
-        <div class="next-row"><span class="hint">Press Enter</span><button class="btn primary" id="nextBtn">${s.length && s.idx >= s.length ? 'See results' : 'Next question'}</button></div>` : `
-        ${q.hint && s.showHint ? `<div class="hint-box"><strong>Hint</strong>${md(q.hint)}</div>` : ''}
+        <div class="next-row"><span class="hint">${esc(t('pressEnter'))}</span><button class="btn primary" id="nextBtn">${esc(s.length && s.idx >= s.length ? t('seeResults') : t('nextQuestion'))}</button></div>` : `
+        ${q.hint && s.showHint ? `<div class="hint-box"><strong>${esc(t('hint'))}</strong>${md(q.hint)}</div>` : ''}
         <div class="next-row">
-          ${q.hint && !s.showHint ? `<button class="btn small hint-btn" id="hintBtn">Show hint</button>` : ''}
-          <span class="hint">Press 1\u2013${q.options.length} to answer${q.hint && !s.showHint ? ', H for a hint' : ''}</span>
+          ${q.hint && !s.showHint ? `<button class="btn small hint-btn" id="hintBtn">${esc(t('showHint'))}</button>` : ''}
+          <span class="hint">${esc(t('keysHelp', q.options.length, q.hint && !s.showHint))}</span>
         </div>`}
       </div>
     </div>`;
@@ -913,19 +1041,19 @@ function renderSummary() {
   const weak = weakestTopics(1)[0];
   app().innerHTML = `
     <div class="card">
-      <h1>Session complete</h1>
-      <p class="sub">${esc(bank.title)} \u00b7 ${total} ${total === 1 ? 'question' : 'questions'}</p>
+      <h1>${esc(t('sessionDone'))}</h1>
+      <p class="sub">${esc(bank.title)} \u00b7 ${esc(t('questionsCount', total))}</p>
       <div class="big-score">${total ? pct(got / total) : '\u2013'}</div>
-      <div class="muted">${got} of ${total} correct</div>
-      <h3>By topic (this session)</h3>
+      <div class="muted">${esc(t('nCorrect', got, total))}</div>
+      <h3>${esc(t('byTopic'))}</h3>
       <table class="res">
-        <tr><th>Topic</th><th class="n">Score</th><th>Overall status</th></tr>
+        <tr><th>${esc(t('topic'))}</th><th class="n">${esc(t('scoreCol'))}</th><th>${esc(t('overallStatus'))}</th></tr>
         ${rows.map(([id, b]) => `<tr><td>${esc(TOPIC[id].name)}</td><td class="n">${b.got}/${b.n}</td><td>${statusBadge(topicStatus(id))}</td></tr>`).join('')}
       </table>
       <div class="row" style="margin-top:22px">
-        <button class="btn primary" id="again">Another round</button>
-        ${weak ? `<button class="btn" id="drill">Drill weakest: ${esc(weak.name)}</button>` : ''}
-        <button class="btn" id="home">Back to setup</button>
+        <button class="btn primary" id="again">${esc(t('anotherRound'))}</button>
+        ${weak ? `<button class="btn" id="drill">${esc(t('drill', weak.name))}</button>` : ''}
+        <button class="btn" id="home">${esc(t('backToSetup'))}</button>
       </div>
     </div>`;
   document.getElementById('again').onclick = () => startSession(s.scope, s.length, s.qtype);
@@ -941,7 +1069,7 @@ function renderProgress() {
   TOPICS.forEach(t => counts[topicStatus(t.id)]++);
   const sortMode = prefs.sort === 'weak' ? 'weak' : 'course';
   const order = sortMode === 'weak'
-    ? [{ id: 'all', name: 'All topics, weakest first', topics: TOPICS.slice().sort((a, b) => rank(a) - rank(b)) }]
+    ? [{ id: 'all', name: t('allWeakestFirst'), topics: TOPICS.slice().sort((a, b) => rank(a) - rank(b)) }]
     : GROUPS.map(g => ({ ...g, topics: TOPICS.filter(t => t.group === g.id) }));
   function rank(t) { const st = topicStatus(t.id); return st === 'new' ? 2 + (topicStats(t.id).n ? 0 : 1) : topicStats(t.id).ewma; }
 
@@ -949,48 +1077,48 @@ function renderProgress() {
     const items = QUESTIONS.filter(i => i.topic === id);
     return { seen: items.filter(i => state.items[i.id]).length, total: items.length };
   };
-  const rowHtml = t => {
-    const st = topicStatus(t.id), ts = topicStats(t.id), cov = coverage(t.id);
+  const rowHtml = tp => {
+    const st = topicStatus(tp.id), ts = topicStats(tp.id), cov = coverage(tp.id);
     const val = ts.n ? ts.ewma : 0;
-    return `<button class="trow" data-topic="${esc(t.id)}" title="Practise ${esc(t.name)}">
-      <div><div class="name">${esc(t.name)}</div><div class="meta">${ts.n} answered \u00b7 ${cov.seen}/${cov.total} items seen</div></div>
-      <div class="meter st-${st}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(val * 100)}" aria-label="Mastery"><i style="width:${Math.max(val * 100, ts.n ? 2 : 0)}%"></i></div>
+    return `<button class="trow" data-topic="${esc(tp.id)}" title="${esc(t('practiseTopic', tp.name))}">
+      <div><div class="name">${esc(tp.name)}</div><div class="meta">${esc(t('topicMeta', ts.n, cov.seen, cov.total))}</div></div>
+      <div class="meter st-${st}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(val * 100)}" aria-label="${esc(t('masteryCol'))}"><i style="width:${Math.max(val * 100, ts.n ? 2 : 0)}%"></i></div>
       <div class="status-cell">${statusBadge(st)}</div>
       <div class="pct">${ts.n ? pct(val) : '\u2013'}</div>
     </button>`;
   };
 
   app().innerHTML = `
-    <p class="sub" style="margin:0 0 12px">Progress for <strong>${esc(bank.title)}</strong></p>
+    <p class="sub" style="margin:0 0 12px">${esc(t('progressFor'))} <strong>${esc(bank.title)}</strong></p>
     <div class="tiles">
-      <div class="tile"><div class="v">${totals.n}</div><div class="l">Answers given</div></div>
-      <div class="tile"><div class="v">${totals.n ? pct(totals.right / totals.n) : '\u2013'}</div><div class="l">Overall accuracy</div></div>
-      <div class="tile"><div class="v">${seen}<span class="muted" style="font-size:16px"> / ${allIds.size}</span></div><div class="l">Questions seen</div></div>
-      <div class="tile"><div class="v">${counts.strong}<span class="muted" style="font-size:16px"> / ${TOPICS.length}</span></div><div class="l">Topics strong</div></div>
+      <div class="tile"><div class="v">${totals.n}</div><div class="l">${esc(t('answersGiven'))}</div></div>
+      <div class="tile"><div class="v">${totals.n ? pct(totals.right / totals.n) : '\u2013'}</div><div class="l">${esc(t('accuracy'))}</div></div>
+      <div class="tile"><div class="v">${seen}<span class="muted" style="font-size:16px"> / ${allIds.size}</span></div><div class="l">${esc(t('questionsSeen'))}</div></div>
+      <div class="tile"><div class="v">${counts.strong}<span class="muted" style="font-size:16px"> / ${TOPICS.length}</span></div><div class="l">${esc(t('topicsStrong'))}</div></div>
     </div>
     <div class="card" style="margin-top:12px">
       <div class="row" style="justify-content:space-between">
-        <h2 style="margin:0">Topic mastery</h2>
+        <h2 style="margin:0">${esc(t('mastery'))}</h2>
         <div class="seg" id="sort">
-          <button data-sort="course" aria-pressed="${sortMode === 'course'}">Syllabus order</button>
-          <button data-sort="weak" aria-pressed="${sortMode === 'weak'}">Weakest first</button>
+          <button data-sort="course" aria-pressed="${sortMode === 'course'}">${esc(t('syllabusOrder'))}</button>
+          <button data-sort="weak" aria-pressed="${sortMode === 'weak'}">${esc(t('weakestFirst'))}</button>
         </div>
       </div>
       <div class="legend">
         ${['weak', 'learning', 'strong', 'new'].map(st => `${statusBadge(st)}<span class="muted">${counts[st]}</span>`).join('')}
       </div>
-      <p class="muted" style="font-size:13px;margin:4px 0 0">Mastery is your recent accuracy per topic, with newer answers counting more. A topic needs ${MIN_ATTEMPTS} answers before it gets a status. Click a topic to practise it.</p>
-      ${order.map(g => `<h3>${esc(g.name)}</h3>
-        <div class="trow thead"><span>Topic</span><span>Mastery</span><span class="status-cell">Status</span><span class="pct">%</span></div>
+      <p class="muted" style="font-size:13px;margin:4px 0 0">${esc(t('masteryNote', MIN_ATTEMPTS))}</p>
+      ${order.map(g => `<h3>${esc(groupName(g))}</h3>
+        <div class="trow thead"><span>${esc(t('topic'))}</span><span>${esc(t('masteryCol'))}</span><span class="status-cell">${esc(t('statusCol'))}</span><span class="pct">%</span></div>
         <div class="topic-list">${g.topics.map(rowHtml).join('')}</div>`).join('')}
       <div class="toolbar">
         <div class="row">
-          <button class="btn small" id="exportBtn">Export progress</button>
-          <button class="btn small" id="importBtn">Import progress</button>
+          <button class="btn small" id="exportBtn">${esc(t('exportProgress'))}</button>
+          <button class="btn small" id="importBtn">${esc(t('importProgress'))}</button>
           <input type="file" id="importFile" accept="application/json" hidden>
         </div>
         <div class="confirm-row" id="resetArea">
-          <button class="btn small danger" id="resetBtn">Reset progress for this certificate</button>
+          <button class="btn small danger" id="resetBtn">${esc(t('resetProgress'))}</button>
         </div>
       </div>
     </div>`;
@@ -1004,12 +1132,12 @@ function renderProgress() {
   document.getElementById('importFile').onchange = importProgress;
   document.getElementById('resetBtn').onclick = () => {
     const area = document.getElementById('resetArea');
-    area.innerHTML = `<span>Erase your progress for ${esc(bank.title)}? This can't be undone.</span>
-      <button class="btn small danger" id="resetYes">Yes, reset</button>
-      <button class="btn small" id="resetNo">Cancel</button>`;
+    area.innerHTML = `<span>${esc(t('resetAsk', bank.title))}</span>
+      <button class="btn small danger" id="resetYes">${esc(t('resetYes'))}</button>
+      <button class="btn small" id="resetNo">${esc(t('cancel'))}</button>`;
     document.getElementById('resetNo').onclick = renderProgress;
     document.getElementById('resetYes').onclick = () => {
-      state = emptyState(); save(); session = null; renderProgress(); toast('Progress reset');
+      state = emptyState(); save(); session = null; renderProgress(); toast(t('progressReset'));
     };
   };
 }
@@ -1019,9 +1147,9 @@ async function exportProgress() {
   const filename = `${bank.id}-progress-${new Date().toISOString().slice(0, 10)}.json`;
   if (window.claude?.use) {
     const downloads = await claude.use('downloads');
-    if (!downloads) { toast("Downloads aren't available here"); return; }
-    try { await downloads.save({ filename, data }); toast('Progress exported'); }
-    catch (e) { if (e?.code !== 'declined') toast("Couldn't export the file"); }
+    if (!downloads) { toast(t('noDownloads')); return; }
+    try { await downloads.save({ filename, data }); toast(t('exported')); }
+    catch (e) { if (e?.code !== 'declined') toast(t('exportFailed')); }
     return;
   }
   const a = document.createElement('a');
@@ -1037,12 +1165,12 @@ function importProgress(e) {
     const data = JSON.parse(txt);
     // Exports from another certificate would mix up topics; accept files without a bank id
     // (such as exports from the original Python Review Trainer) for the active bank.
-    if (data.bank && data.bank !== bank.id) { toast(`That file belongs to another certificate (${data.bank})`); return; }
+    if (data.bank && data.bank !== bank.id) { toast(t('otherBank', data.bank)); return; }
     const s = normalizeState(data.state || data);
     if (!s) throw new Error('bad file');
     state = s;
-    save(); renderProgress(); toast('Progress imported');
-  }).catch(() => toast('That file is not a valid progress export'));
+    save(); renderProgress(); toast(t('imported'));
+  }).catch(() => toast(t('badImport')));
 }
 
 // ---------- Global controls ----------
@@ -1052,6 +1180,7 @@ document.addEventListener('click', e => {
   const btn = e.target.closest('button');
   if (!btn) return;
   if (btn.matches('nav.tabs button')) return setTab(btn.dataset.tab);
+  if (btn.matches('.lang-switch button')) return setLang(btn.dataset.lang);
   if (btn.matches('#app .copy-btn')) return copyCode(btn);
   if (!btn.matches('#app .opt, #app #hintBtn, #app #nextBtn, #app #endBtn')) return;
   // A restored screen can show quiz buttons with no live session behind them: redraw from state.
@@ -1096,6 +1225,7 @@ function start(data) {
   const restored = restoreSession(data && data.session);
   if (restored) session = restored;
   if (data && (data.view === 'practice' || data.view === 'progress')) view = data.view;
+  applyChrome();
   setTab(view);
   if (bank) initSync();
 }
