@@ -80,8 +80,8 @@ Bekijk aangeleverd materiaal meteen op persoonsgegevens (regel 2).
   onderwerp werkt slecht, omdat de app ongeveer 3 antwoorden nodig heeft om te weten of een
   onderwerp goed gaat. Meer dan zo'n 250 vragen in totaal is veel werk om te controleren.
 
-Bestaat het certificaat al in de app? Dat zijn nu **Python Review (freeCodeCamp)** en
-**PRINCE2 7 Foundation** (de gebruiker ziet de actuele lijst in de app onder Certificaat).
+Bestaat het certificaat al in de app? Dat zijn nu **Python Review (freeCodeCamp)**,
+**PRINCE2 7 Foundation** en **PRINCE2 7 Foundation (exam style)** (de gebruiker ziet de actuele lijst in de app onder Certificaat).
 Vertel dat dan, en vraag of de gebruiker toch een eigen set wil (bijvoorbeeld extra vragen of
 in een andere taal).
 
@@ -105,7 +105,7 @@ aantal vragen. Vraag of het klopt of anders moet. Pas aan tot de gebruiker tevre
 
 Bedenk zelf (zonder het de gebruiker te laten kiezen) een **bank-id**: kleine letters, cijfers
 en streepjes, op basis van de naam, bijvoorbeeld `lean-six-sigma-yellow-belt`. Gebruik niet
-`python-review` of `prince2-foundation`; die bestaan al in de app. Voeg bij een eigen variant
+`python-review`, `prince2-foundation` of `prince2-7-foundation-exam-style`; die bestaan al in de app. Voeg bij een eigen variant
 van een bestaand certificaat iets toe, zoals `prince2-foundation-nl`.
 
 ### Stap 3: Drie voorbeeldvragen

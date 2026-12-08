@@ -38,7 +38,7 @@ Engels zijn.
 
 | Veld | Verplicht | Regels |
 |---|---|---|
-| `id` | ja | Kleine letters, cijfers en streepjes, begint met een letter of cijfer, maximaal 61 tekens. Nooit meer veranderen: de voortgang van gebruikers hangt eraan. Niet `python-review` of `prince2-foundation`. |
+| `id` | ja | Kleine letters, cijfers en streepjes, begint met een letter of cijfer, maximaal 61 tekens. Nooit meer veranderen: de voortgang van gebruikers hangt eraan. Niet `python-review`, `prince2-foundation` of `prince2-7-foundation-exam-style`. |
 | `title` | ja | Naam zoals die in de lijst Certificate verschijnt. |
 | `description` | aanbevolen | Eén zin, verschijnt onder de lijst. |
 | `groups` | nee | Delen waarin de onderwerpen vallen. Zonder groups staan alle onderwerpen in één lijst. |

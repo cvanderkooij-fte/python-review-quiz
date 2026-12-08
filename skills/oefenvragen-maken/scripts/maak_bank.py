@@ -23,7 +23,7 @@ PREFIX = 'window.TRAINER_BANKS = (window.TRAINER_BANKS || []).concat('
 ID_RE = re.compile(r'^[a-z0-9][a-z0-9-]{0,60}$')
 # Banks that are built into the trainer. Keep in sync with certificate-trainer/index.html
 # (see BANK-GUIDE.md): a bank file with one of these ids is refused by the app.
-BUILT_IN = {'python-review', 'prince2-foundation'}
+BUILT_IN = {'python-review', 'prince2-foundation', 'prince2-7-foundation-exam-style'}
 LETTERS = 'ABCDEF'
 
 
